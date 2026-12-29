@@ -1,0 +1,34 @@
+name: playwright
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Same image that created the Linux screenshot. Keep the tag equal to the @playwright/test version.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    env:
+      # Firefox does not start in a container when HOME belongs to another user.
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
